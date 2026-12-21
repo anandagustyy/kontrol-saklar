@@ -1,5 +1,4 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import requests
 import base64
 import os
@@ -144,19 +143,6 @@ if not st.session_state.authenticated:
                 st.error("Kata sandi salah! Silakan coba lagi.")
     st.stop()
 
-# --- AUTO-REFRESH SETIAP 6 DETIK ---
-components.html(
-    """
-    <script>
-        setTimeout(function() {
-            window.parent.location.reload();
-        }, 6000);
-    </script>
-    """,
-    height=0,
-    width=0
-)
-
 # --- HALAMAN UTAMA DASHBOARD ---
 st.title("Kontrol Saklar Otomatis Rumah Mama dan Nuel")
 
@@ -187,57 +173,62 @@ def kirim_perintah(cmd_code, label_log):
     except Exception as e:
         st.error(f"Gagal mengirim ke Firebase: {e}")
 
-d = ambil_info()
-status_raw = str(d.get("status", "MATI")).upper()
-is_nyala = ("NYALA" in status_raw)
+# Hanya bagian dashboard ini yang refresh otomatis setiap 6 detik (tidak keluar dari login!)
+@st.fragment(run_every="6s")
+def panel_kontrol():
+    d = ambil_info()
+    status_raw = str(d.get("status", "MATI")).upper()
+    is_nyala = ("NYALA" in status_raw)
 
-# Layout: 2 tombol kontrol (ON & OFF) + indikator bulat
-col_nyala, col_mati, col_indikator = st.columns([1.2, 1.2, 1])
+    # Layout: 2 tombol kontrol (ON & OFF) + indikator bulat
+    col_nyala, col_mati, col_indikator = st.columns([1.2, 1.2, 1])
 
-with col_nyala:
-    st.write("")
-    if st.button("🔴 ON / NYALA", key="btn_nyala", type="primary", use_container_width=True):
-        kirim_perintah("ON", "Saklar NYALA")
-        st.rerun()
+    with col_nyala:
+        st.write("")
+        if st.button("🔴 ON / NYALA", key="btn_nyala", type="primary", use_container_width=True):
+            kirim_perintah("ON", "Saklar NYALA")
+            st.rerun(scope="fragment")
 
-with col_mati:
-    st.write("")
-    if st.button("⚫ OFF / MATI", key="btn_mati", type="secondary", use_container_width=True):
-        kirim_perintah("OFF", "Saklar MATI")
-        st.rerun()
+    with col_mati:
+        st.write("")
+        if st.button("⚫ OFF / MATI", key="btn_mati", type="secondary", use_container_width=True):
+            kirim_perintah("OFF", "Saklar MATI")
+            st.rerun(scope="fragment")
 
-with col_indikator:
-    kelas_lampu = "lamp-on" if is_nyala else "lamp-off"
-    warna_teks = "#ff6b6b" if is_nyala else "#cbd5e1"
-    teks_status = "NYALA" if is_nyala else "MATI"
-    st.markdown(f"""
-    <div class="indicator-card">
-        <div class="{kelas_lampu}"></div>
-        <div class="lamp-label" style="color: {warna_teks};">{teks_status}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    with col_indikator:
+        kelas_lampu = "lamp-on" if is_nyala else "lamp-off"
+        warna_teks = "#ff6b6b" if is_nyala else "#cbd5e1"
+        teks_status = "NYALA" if is_nyala else "MATI"
+        st.markdown(f"""
+        <div class="indicator-card">
+            <div class="{kelas_lampu}"></div>
+            <div class="lamp-label" style="color: {warna_teks};">{teks_status}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-st.markdown("---")
+    st.markdown("---")
 
-# Kalibrasi Sudut
-with st.expander("Kalibrasi Sudut", expanded=False):
-    for label, kode, val in [
-        ("MENYALA", "on", d.get("sudut_on", 45)),
-        ("TENGAH", "mid", d.get("sudut_tengah", 70)),
-        ("MATI", "off", d.get("sudut_off", 110)),
-    ]:
-        c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
-        c1.markdown(f"**{label}**")
-        if c2.button("➖", key=f"min_{kode}", use_container_width=True):
-            kirim_perintah(f"CAL_{kode}_-5", f"Kalibrasi {label} -5°")
-            st.rerun()
-        c3.markdown(f"**{val}°**")
-        if c4.button("➕", key=f"plus_{kode}", use_container_width=True):
-            kirim_perintah(f"CAL_{kode}_5", f"Kalibrasi {label} +5°")
-            st.rerun()
+    # Kalibrasi Sudut
+    with st.expander("Kalibrasi Sudut", expanded=False):
+        for label, kode, val in [
+            ("MENYALA", "on", d.get("sudut_on", 45)),
+            ("TENGAH", "mid", d.get("sudut_tengah", 70)),
+            ("MATI", "off", d.get("sudut_off", 110)),
+        ]:
+            c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
+            c1.markdown(f"**{label}**")
+            if c2.button("➖", key=f"min_{kode}", use_container_width=True):
+                kirim_perintah(f"CAL_{kode}_-5", f"Kalibrasi {label} -5°")
+                st.rerun(scope="fragment")
+            c3.markdown(f"**{val}°**")
+            if c4.button("➕", key=f"plus_{kode}", use_container_width=True):
+                kirim_perintah(f"CAL_{kode}_5", f"Kalibrasi {label} +5°")
+                st.rerun(scope="fragment")
 
-if st.session_state.logs:
-    st.caption("Riwayat Terakhir:")
-    st.code("\n".join(st.session_state.logs[:5]), language="text")
+    if st.session_state.logs:
+        st.caption("Riwayat Terakhir:")
+        st.code("\n".join(st.session_state.logs[:5]), language="text")
 
-st.caption("🔄 Status diperbarui otomatis setiap 6 detik.")
+    st.caption(f"🔄 Status diperbarui otomatis setiap 6 detik (Terakhir cek: {datetime.now().strftime('%H:%M:%S')})")
+
+panel_kontrol()
