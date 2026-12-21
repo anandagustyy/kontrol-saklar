@@ -36,7 +36,7 @@ st.markdown(f"""
     color: #ffffff;
 }}
 .block-container {{
-    background: rgba(15, 23, 36, 0.78);
+    background: rgba(15, 23, 36, 0.82);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -47,49 +47,12 @@ st.markdown(f"""
 }}
 h1 {{
     text-align: center;
-    font-size: 1.55rem !important;
+    font-size: 1.5rem !important;
     font-weight: 700 !important;
     color: #f8fafc !important;
     margin-bottom: 1.2rem !important;
 }}
-h3 {{
-    color: #f1f5f9 !important;
-    font-size: 1.15rem !important;
-}}
-/* Paksa teks tombol selalu putih terang di HP maupun Desktop */
-div.stButton > button {{
-    width: 100% !important;
-    min-height: 58px !important;
-    border-radius: 12px !important;
-    border: none !important;
-    padding: 0.6rem 0.8rem !important;
-    transition: transform 0.1s ease, filter 0.15s ease;
-}}
-div.stButton > button,
-div.stButton > button p,
-div.stButton > button span {{
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    font-size: 1.1rem !important;
-    letter-spacing: 0.8px !important;
-    opacity: 1 !important;
-}}
-/* Tombol NYALA (Merah) */
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="column"]:nth-of-type(1) div.stButton > button {{
-    background: linear-gradient(135deg, #ff3b30, #c0392b) !important;
-    box-shadow: 0 4px 16px rgba(231, 76, 60, 0.5) !important;
-}}
-/* Tombol MATI (Hitam) */
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="column"]:nth-of-type(2) div.stButton > button {{
-    background: linear-gradient(135deg, #2c2c2c, #0a0a0a) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-}}
-/* Styling tombol kalibrasi (+ / -) agar tetap rapi & jelas */
-.cal-section div.stButton > button {{
-    background: rgba(255, 255, 255, 0.18) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    min-height: 44px !important;
-}}
+/* Indikator Bulat */
 .indicator-card {{
     display: flex;
     flex-direction: column;
@@ -100,7 +63,7 @@ div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="column"]:nth
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 16px;
     padding: 14px;
-    margin-top: 8px;
+    margin-top: 6px;
 }}
 .lamp-on {{
     width: 60px;
@@ -125,15 +88,13 @@ div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="column"]:nth
     font-weight: 800;
     letter-spacing: 1.5px;
 }}
-/* Penyesuaian khusus layar HP */
-@media (max-width: 640px) {{
-    .block-container {{
-        padding: 1.2rem 1rem 1.8rem 1rem;
-        margin-top: 0.5rem;
-    }}
-    h1 {{
-        font-size: 1.35rem !important;
-    }}
+/* Tombol besar & mudah disentuh di HP tanpa menyembunyikan teks */
+div.stButton > button {{
+    width: 100%;
+    min-height: 60px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 12px;
 }}
 </style>
 """, unsafe_allow_html=True)
@@ -161,7 +122,7 @@ def kirim_perintah(cmd_code, label_log):
     try:
         with st.spinner(f"Mengirim perintah {label_log}..."):
             requests.put(f"{FIREBASE_URL}/saklar/cmd.json", json=cmd_code, timeout=5)
-            time.sleep(3.5) # Tunggu ESP32 selesai bergerak & update status ke Firebase
+            time.sleep(3.5)
             waktu = datetime.now().strftime("%H:%M:%S")
             st.session_state.logs.insert(0, f"[{waktu}] {label_log}")
     except Exception as e:
@@ -169,20 +130,20 @@ def kirim_perintah(cmd_code, label_log):
 
 d = ambil_info()
 status_raw = str(d.get("status", "MATI")).upper()
-
-# Deteksi status NYALA yang fleksibel (cocok dengan "MENYALA" maupun "NYALA")
 is_nyala = ("NYALA" in status_raw)
 
-# Layout: 2 tombol kontrol (NYALA & MATI) + indikator bulat
+# Layout: 2 tombol kontrol (ON & OFF) + indikator bulat
 col_nyala, col_mati, col_indikator = st.columns([1.2, 1.2, 1])
 
 with col_nyala:
-    if st.button("NYALA", key="btn_nyala"):
+    st.write("")
+    if st.button("🔴 ON / NYALA", key="btn_nyala", type="primary", use_container_width=True):
         kirim_perintah("ON", "Saklar NYALA")
         st.rerun()
 
 with col_mati:
-    if st.button("MATI", key="btn_mati"):
+    st.write("")
+    if st.button("⚫ OFF / MATI", key="btn_mati", type="secondary", use_container_width=True):
         kirim_perintah("OFF", "Saklar MATI")
         st.rerun()
 
@@ -199,9 +160,8 @@ with col_indikator:
 
 st.markdown("---")
 
-# Kalibrasi Sudut (disesuaikan dengan kode ESP32 terakhir)
+# Kalibrasi Sudut
 with st.expander("Kalibrasi Sudut", expanded=False):
-    st.markdown('<div class="cal-section">', unsafe_allow_html=True)
     for label, kode, val in [
         ("MENYALA", "on", d.get("sudut_on", 45)),
         ("TENGAH", "mid", d.get("sudut_tengah", 70)),
@@ -209,14 +169,13 @@ with st.expander("Kalibrasi Sudut", expanded=False):
     ]:
         c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
         c1.markdown(f"**{label}**")
-        if c2.button("-", key=f"min_{kode}"):
+        if c2.button("➖", key=f"min_{kode}", use_container_width=True):
             kirim_perintah(f"CAL_{kode}_-5", f"Kalibrasi {label} -5°")
             st.rerun()
         c3.markdown(f"**{val}°**")
-        if c4.button("+", key=f"plus_{kode}"):
+        if c4.button("➕", key=f"plus_{kode}", use_container_width=True):
             kirim_perintah(f"CAL_{kode}_5", f"Kalibrasi {label} +5°")
             st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
 if st.session_state.logs:
     st.caption("Riwayat Terakhir:")
