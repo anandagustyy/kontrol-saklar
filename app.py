@@ -15,7 +15,7 @@ st.set_page_config(
 FIREBASE_URL = "https://saklarotomatis-d42d7-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 def get_background_css():
-    for nama_file in ("background.jpg", "background.png", "background.jpeg"):
+    for nama_file in ("background.jpg.jpeg", "background.jpg", "background.png", "background.jpeg"):
         if os.path.exists(nama_file):
             ext = nama_file.split(".")[-1].lower()
             mime = "jpeg" if ext in ("jpg", "jpeg") else "png"
