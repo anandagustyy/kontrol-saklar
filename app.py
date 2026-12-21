@@ -13,7 +13,7 @@ st.set_page_config(
 
 # URL Firebase Realtime Database sudah tertanam langsung
 FIREBASE_URL = "https://saklarotomatis-d42d7-default-rtdb.asia-southeast1.firebasedatabase.app"
-PASSWORD_AKSES = "rumahnuel"
+PASSWORD_AKSES = "rumahmamanuel"
 
 def get_background_css():
     for nama_file in ("background.jpg.jpeg", "background.jpg", "background.png", "background.jpeg"):
@@ -167,14 +167,14 @@ def kirim_perintah(cmd_code, label_log):
     try:
         with st.spinner(f"Mengirim perintah {label_log}..."):
             requests.put(f"{FIREBASE_URL}/saklar/cmd.json", json=cmd_code, timeout=5)
-            time.sleep(3.5)
+            time.sleep(1.5) # Dipercepat agar respons segera tampil
             waktu = datetime.now().strftime("%H:%M:%S")
             st.session_state.logs.insert(0, f"[{waktu}] {label_log}")
     except Exception as e:
         st.error(f"Gagal mengirim ke Firebase: {e}")
 
-# Hanya bagian dashboard ini yang refresh otomatis setiap 6 detik (tidak keluar dari login!)
-@st.fragment(run_every="6s")
+# Hanya bagian dashboard ini yang refresh otomatis setiap 3 detik (tidak keluar dari login!)
+@st.fragment(run_every="3s")
 def panel_kontrol():
     d = ambil_info()
     status_raw = str(d.get("status", "MATI")).upper()
@@ -229,6 +229,6 @@ def panel_kontrol():
         st.caption("Riwayat Terakhir:")
         st.code("\n".join(st.session_state.logs[:5]), language="text")
 
-    st.caption(f"🔄 Status diperbarui otomatis setiap 6 detik (Terakhir cek: {datetime.now().strftime('%H:%M:%S')})")
+    st.caption(f"🔄 Status diperbarui otomatis setiap 3 detik (Terakhir cek: {datetime.now().strftime('%H:%M:%S')})")
 
 panel_kontrol()
