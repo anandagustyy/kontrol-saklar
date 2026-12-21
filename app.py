@@ -88,13 +88,30 @@ h1 {{
     font-weight: 800;
     letter-spacing: 1.5px;
 }}
-/* Tombol besar & mudah disentuh di HP tanpa menyembunyikan teks */
+/* Tombol besar & mudah disentuh di HP */
 div.stButton > button {{
     width: 100%;
     min-height: 60px;
     font-size: 1.1rem;
     font-weight: 700;
     border-radius: 12px;
+}}
+/* Tombol ON / NYALA (Background Merah, Teks Putih) */
+div.stButton > button[kind="primary"] {{
+    background-color: #e53935 !important;
+    color: #ffffff !important;
+    border: none !important;
+}}
+/* Tombol OFF / MATI (Background Hitam, Teks Putih) */
+div.stButton > button[kind="secondary"] {{
+    background-color: #111111 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #555555 !important;
+}}
+/* Pastikan teks di dalam tombol selalu putih terang */
+div.stButton > button p {{
+    color: #ffffff !important;
+    font-weight: 700 !important;
 }}
 </style>
 """, unsafe_allow_html=True)
