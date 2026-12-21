@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import requests
 import base64
 import os
@@ -13,6 +14,7 @@ st.set_page_config(
 
 # URL Firebase Realtime Database sudah tertanam langsung
 FIREBASE_URL = "https://saklarotomatis-d42d7-default-rtdb.asia-southeast1.firebasedatabase.app"
+PASSWORD_AKSES = "rumahnuel"
 
 def get_background_css():
     for nama_file in ("background.jpg.jpeg", "background.jpg", "background.png", "background.jpeg"):
@@ -89,7 +91,7 @@ h1 {{
     letter-spacing: 1.5px;
 }}
 /* Tombol besar & mudah disentuh di HP */
-div.stButton > button {{
+div.stButton > button, div.stFormSubmitButton > button {{
     width: 100%;
     min-height: 60px;
     font-size: 1.1rem;
@@ -97,7 +99,7 @@ div.stButton > button {{
     border-radius: 12px;
 }}
 /* Tombol ON / NYALA (Background Merah, Teks Putih) */
-div.stButton > button[kind="primary"] {{
+div.stButton > button[kind="primary"], div.stFormSubmitButton > button {{
     background-color: #e53935 !important;
     color: #ffffff !important;
     border: none !important;
@@ -109,13 +111,53 @@ div.stButton > button[kind="secondary"] {{
     border: 1.5px solid #555555 !important;
 }}
 /* Pastikan teks di dalam tombol selalu putih terang */
-div.stButton > button p {{
+div.stButton > button p, div.stFormSubmitButton > button p {{
     color: #ffffff !important;
     font-weight: 700 !important;
+}}
+/* Styling label input password */
+.stTextInput label p {{
+    color: #f8fafc !important;
+    font-weight: 600 !important;
 }}
 </style>
 """, unsafe_allow_html=True)
 
+# --- FITUR PASSWORD (TAMPILAN FULL SEBELUM MASUK DASHBOARD) ---
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.markdown("<div style='height: 6vh;'></div>", unsafe_allow_html=True)
+    st.markdown(
+        "<h1 style='margin-bottom: 1.5rem;'>🔒 Masukkan kata sandi untuk mengakses saklar otomatis ini</h1>",
+        unsafe_allow_html=True
+    )
+    with st.form("form_login"):
+        pwd = st.text_input("Kata Sandi", type="password", placeholder="Ketik kata sandi di sini...")
+        submit = st.form_submit_button("Masuk")
+        if submit:
+            if pwd == PASSWORD_AKSES:
+                st.session_state.authenticated = True
+                st.rerun()
+            else:
+                st.error("Kata sandi salah! Silakan coba lagi.")
+    st.stop()
+
+# --- AUTO-REFRESH SETIAP 6 DETIK ---
+components.html(
+    """
+    <script>
+        setTimeout(function() {
+            window.parent.location.reload();
+        }, 6000);
+    </script>
+    """,
+    height=0,
+    width=0
+)
+
+# --- HALAMAN UTAMA DASHBOARD ---
 st.title("Kontrol Saklar Otomatis Rumah Mama dan Nuel")
 
 if "logs" not in st.session_state:
@@ -197,3 +239,5 @@ with st.expander("Kalibrasi Sudut", expanded=False):
 if st.session_state.logs:
     st.caption("Riwayat Terakhir:")
     st.code("\n".join(st.session_state.logs[:5]), language="text")
+
+st.caption("🔄 Status diperbarui otomatis setiap 6 detik.")
